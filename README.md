@@ -159,14 +159,8 @@ If you find this project useful, please consider:
    cp .env.example .env
    ```
 
-2. **Configure reCAPTCHA** (required for contact form):
-   - Go to [Google reCAPTCHA Admin Console](https://www.google.com/recaptcha/admin/create)
-   - Create a new reCAPTCHA v2 "I'm not a robot" Checkbox site
-   - Add your domain(s) to the allowed domains list
-   - Copy the Site Key to your `.env` file:
-     ```
-     REACT_APP_RECAPTCHA_SITE_KEY=your_site_key_here
-     ```
+2. **Contact form check** (Cloudflare Turnstile): nothing to set locally, the page uses Cloudflare's test key. The live
+   site key is passed in by the deploy.
 
 ### Local Development
 
@@ -199,9 +193,8 @@ If you find this project useful, please consider:
 
 ### Deployment
 
-The site automatically deploys to GitHub Pages when changes are pushed to the `main` branch. Make sure to add your environment variables as GitHub Secrets:
-
-- `RECAPTCHA_SITE_KEY`: Your reCAPTCHA v2 site key
+The site is on Cloudflare Pages and is deployed from the maintainer machine with Terraform (private repository), which builds it
+(`npm run build:seo`) and uploads `build/`. Pushing to GitHub does not publish the site.
 
 ---
 
@@ -210,4 +203,4 @@ The site automatically deploys to GitHub Pages when changes are pushed to the `m
 *"And We have certainly made the Quran easy for remembrance, so is there any who will remember?" - Quran 54:17*
 
 ## The docs site's own API key
-The live examples, the donate-page verse and the surah list call the API with the docs site's key (so what visitors test is counted as "docs site" in the admin usage pages). The key is not in this repository: put `REACT_APP_DOCS_API_KEY=<key>` in `.env.local` (git-ignored) before `npm run build:seo` / `npm run deploy`. The key is in the private `microservices/gq-app-rules` notes (api.md) and in the admin under info@globalquran.com. The API only accepts it from docs.globalquran.com, so it does not work on `npm start` (localhost): examples there fall back to the API's keyless access.
+The live examples, the donate-page verse and the surah list call the API with the docs site's key (so what visitors test is counted as "docs site" in the admin usage pages). The key is not in this repository: put `REACT_APP_DOCS_API_KEY=<key>` in `.env.local` (git-ignored) before deploying. The key is in the private `microservices/gq-app-rules` notes (api.md) and in the admin under info@globalquran.com. The API only accepts it from docs.globalquran.com, so it does not work on `npm start` (localhost): examples there fall back to the API's keyless access.

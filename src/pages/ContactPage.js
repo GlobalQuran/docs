@@ -11,57 +11,49 @@ const ContactPage = () => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showThankYou, setShowThankYou] = useState(false);
-  const [recaptchaLoaded, setRecaptchaLoaded] = useState(false);
-  const recaptchaRef = useRef(null);
-  
-  // Get reCAPTCHA site key from environment variable
-  const RECAPTCHA_SITE_KEY = process.env.REACT_APP_RECAPTCHA_SITE_KEY || '6LePCE4rAAAAAGSblsacbm8Zi-GhmwkkZS9-XfO9'; // public site key (the secret is in the gq-contact Worker)
+  const [token, setToken] = useState('');
+  const widgetBox = useRef(null);
+  const widgetId = useRef(null);
 
+  // Cloudflare Turnstile site key (public). Terraform passes it into the build; the secret is in the gq-contact Worker.
+  // Without it (local development) Cloudflare's always-pass test key is used.
+  const SITE_KEY = process.env.REACT_APP_TURNSTILE_SITE_KEY || '1x00000000000000000000AA';
 
-  // Load reCAPTCHA v2 script
+  // load Turnstile once and draw the widget in the form (again after "Send another")
   useEffect(() => {
-    if (typeof window !== 'undefined' && !window.grecaptcha) {
-      const script = document.createElement('script');
-      script.src = 'https://www.google.com/recaptcha/api.js';
+    if (showThankYou) return undefined;
+    const draw = () => {
+      if (!window.turnstile || !widgetBox.current || widgetId.current !== null) return;
+      widgetId.current = window.turnstile.render(widgetBox.current, {
+        sitekey: SITE_KEY,
+        callback: setToken,
+        'expired-callback': () => setToken(''),
+        'error-callback': () => setToken(''),
+      });
+    };
+    let script = document.getElementById('cf-turnstile');
+    if (!script) {
+      script = document.createElement('script');
+      script.id = 'cf-turnstile';
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
       script.async = true;
-      script.defer = true;
-      script.onload = () => setRecaptchaLoaded(true);
       document.head.appendChild(script);
-      
-      return () => {
-        // Cleanup if component unmounts
-        const existingScript = document.querySelector(`script[src="${script.src}"]`);
-        if (existingScript) {
-          document.head.removeChild(existingScript);
-        }
-      };
-    } else if (window.grecaptcha) {
-      setRecaptchaLoaded(true);
     }
-  }, []);
+    script.addEventListener('load', draw);
+    draw();
+    return () => {
+      script.removeEventListener('load', draw);
+      if (window.turnstile && widgetId.current !== null) window.turnstile.remove(widgetId.current);
+      widgetId.current = null;
+      setToken('');
+    };
+  }, [showThankYou, SITE_KEY]);
 
-  // Render reCAPTCHA when loaded
-  useEffect(() => {
-    if (recaptchaLoaded && recaptchaRef.current && RECAPTCHA_SITE_KEY && !showThankYou) {
-      // Clear any existing reCAPTCHA
-      recaptchaRef.current.innerHTML = '';
-      
-      // Add reCAPTCHA div with data-sitekey
-      const recaptchaDiv = document.createElement('div');
-      recaptchaDiv.className = 'g-recaptcha';
-      recaptchaDiv.setAttribute('data-sitekey', RECAPTCHA_SITE_KEY);
-      recaptchaRef.current.appendChild(recaptchaDiv);
-      
-      // Render the reCAPTCHA
-      if (window.grecaptcha && window.grecaptcha.render) {
-        try {
-          window.grecaptcha.render(recaptchaDiv);
-        } catch (error) {
-          console.error('Error rendering reCAPTCHA:', error);
-        }
-      }
-    }
-  }, [recaptchaLoaded, showThankYou, RECAPTCHA_SITE_KEY]);
+  // a token works once: ask for a new one after every attempt
+  const resetCheck = () => {
+    setToken('');
+    if (window.turnstile && widgetId.current !== null) window.turnstile.reset(widgetId.current);
+  };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -77,17 +69,8 @@ const ContactPage = () => {
     try {
       setIsSubmitting(true);
       
-      // Get reCAPTCHA response
-      let recaptchaToken = '';
-      if (typeof window !== 'undefined' && window.grecaptcha) {
-        recaptchaToken = window.grecaptcha.getResponse();
-        
-        if (!recaptchaToken) {
-          alert('Please complete the reCAPTCHA verification.');
-          return;
-        }
-      } else {
-        alert('reCAPTCHA not loaded. Please refresh the page and try again.');
+      if (!token) {
+        alert(window.turnstile ? 'Please wait for the human check to finish.' : 'The human check did not load. Please refresh the page and try again.');
         return;
       }
 
@@ -98,7 +81,7 @@ const ContactPage = () => {
         },
         body: JSON.stringify({
           ...formData,
-          recaptchaToken
+          turnstileToken: token
         })
       });
 
@@ -113,20 +96,13 @@ const ContactPage = () => {
           subject: '',
           message: ''
         });
-        // Reset reCAPTCHA
-        if (window.grecaptcha) {
-          window.grecaptcha.reset();
-        }
       } else {
         throw new Error(data.error || 'Failed to send message');
       }
     } catch (error) {
       console.error('Error sending message:', error);
       alert(`Sorry, there was an error sending your message: ${error.message}. Please try again later.`);
-      // Reset reCAPTCHA on error
-      if (window.grecaptcha) {
-        window.grecaptcha.reset();
-      }
+      resetCheck();
     } finally {
       setIsSubmitting(false);
     }
@@ -134,7 +110,6 @@ const ContactPage = () => {
 
   const handleSendAnother = () => {
     setShowThankYou(false);
-    // reCAPTCHA will be re-rendered by the useEffect
   };
 
   const f = (name, label, props = {}) => (
@@ -178,13 +153,12 @@ const ContactPage = () => {
                 <label className="lbl" htmlFor="message">Message</label>
                 <textarea id="message" name="message" className="inp" value={formData.message} onChange={handleInputChange} required placeholder="How can we help?" />
               </div>
-              <div ref={recaptchaRef} />
+              <div ref={widgetBox} />
               <div><button type="submit" className="btn p" disabled={isSubmitting}>{isSubmitting ? 'Sending…' : 'Send message'}</button></div>
             </form>
           )}
         </div>
         <div style={{ flex: '0 0 340px', maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <a className="mini" href="mailto:info@globalquran.com"><div className="ic">@</div><div><b>Email</b><span>info@globalquran.com</span></div></a>
           <a className="mini" href="https://github.com/GlobalQuran" target="_blank" rel="noopener noreferrer"><div className="ic">GH</div><div><b>GitHub</b><span>Report a bug or send a fix</span></div></a>
           <a className="mini" href="/api"><div className="ic">{'{ }'}</div><div><b>API help</b><span>Read the docs first, then write to us</span></div></a>
           <a className="mini" href="/donate"><div className="ic">♥</div><div><b>Support us</b><span>Keeps the Quran free</span></div></a>
