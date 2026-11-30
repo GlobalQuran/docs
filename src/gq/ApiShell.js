@@ -12,7 +12,7 @@ const ApiShell = () => {
     <div className="gq-new">
       <nav className="subrow" aria-label="API section">
         <div className="in">
-          {items.map(([to, label, end]) => <NavLink key={to} to={to} end={!!end || to === '/keys/all'} className={({ isActive }) => (isActive ? 'on' : '')}>{label}</NavLink>)}
+          {items.map(([to, label, end]) => <NavLink key={to} to={to} end={!!end} className={({ isActive }) => (isActive ? 'on' : '')}>{label}</NavLink>)}
           <NavLink className="help" to="/contact?subject=API%20Support">Help</NavLink>
         </div>
       </nav>

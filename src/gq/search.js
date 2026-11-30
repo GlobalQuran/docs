@@ -15,7 +15,8 @@ const PAGES = [
   ['Donate', '/donate', 'donate donation support sadaqah wall donors'],
   ['About', '/about', 'about us team'],
   ['Contact', '/contact', 'contact email feedback'],
-  ['My API keys', '/keys', 'key keys api key create delete suspend project'],
+  ['My API keys', '/keys', 'key keys api key create delete suspend muslimsalat salat prayer quran usage'],
+  ['Account: commercial use', '/keys/account', 'account commercial non-commercial organisation'],
 ];
 
 const STATIC = [

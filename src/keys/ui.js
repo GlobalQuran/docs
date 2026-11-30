@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { getMode, setModeStored } from './data';
+import React, { useState } from 'react';
+import { SERVICES } from './data';
 
 export const toast = (msg, bad) => {
   const d = document.createElement('div');
@@ -23,12 +23,12 @@ export const KCopy = ({ text, primary, small, disabled, label = 'Copy' }) => {
   return <button type="button" className={`k-btn${primary ? ' p' : ''}${small ? ' s' : ''}`} onClick={copy} disabled={disabled}>{done ? 'Copied' : label}</button>;
 };
 
-export function useMode() {
-  const [mode, setMode] = useState(getMode());
-  useEffect(() => {
-    const on = () => setMode(getMode());
-    window.addEventListener('gq-mode', on);
-    return () => window.removeEventListener('gq-mode', on);
-  }, []);
-  return [mode, (m) => { setModeStored(m); window.dispatchEvent(new Event('gq-mode')); }];
-}
+/** The small Q / S square for a service */
+export const SvcLogo = ({ s, size = 28 }) => (
+  <span className={`k-logo is-${s}`} style={{ width: size, height: size, fontSize: Math.round(size * 0.48) }} aria-hidden="true">{SERVICES[s].letter}</span>
+);
+
+/** "Quran", "MuslimSalat", or for older keys "Quran + MuslimSalat" */
+export const SvcBadge = ({ s, long }) => (s === 'both'
+  ? <span className="k-svc is-both" title="Made before keys were per service: works for both">Quran + MuslimSalat</span>
+  : <span className={`k-svc is-${s}`}>{long ? SERVICES[s].name : SERVICES[s].short}</span>);

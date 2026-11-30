@@ -1,212 +1,113 @@
-/** Steps 3 and 4: all keys. Simple = a flat list with a side panel. Advanced = projects, every restriction, project details. */
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Navigate } from 'react-router-dom'
-import { addKey, ALL_SERVICES, describeRestrictions, loadAllKeys, maskKey } from './data'
-import { createApp, deleteApp, updateApp } from './api'
-import KeyEditor from './KeyEditor'
-import { KCopy as CopyButton } from './ui'
-import { notifyError, notifySuccess, Spinner, useMode } from './ui'
+/** Step 3: all keys. A list with service filters and a search; a key opens on its own page (/keys/all/:id). */
+import React, { useEffect, useMemo, useState } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { coversService, labelFor, loadAllKeys, maskKey, SERVICES } from './data'
+import { InterestButton } from './InterestDialog'
+import KeysTabs from './KeysTabs'
+import { Spinner, SvcBadge, SvcLogo } from './ui'
 
-/** "Reader app", or "Reader app · key 2" when a project has more than one key */
-function labelFor(row, rows) {
-  const name = row.app.name || 'My project'
-  const mine = rows.filter((r) => r.app.app_id === row.app.app_id).sort((a, b) => a.key.created_at.localeCompare(b.key.created_at))
-  return mine.length > 1 ? `${name} · key ${mine.findIndex((r) => r.key.api_key === row.key.api_key) + 1}` : name
-}
-
-const StatusPill = ({ status }) => (
+export const StatusPill = ({ status }) => (
   <span className={`k-pill ${status === 'active' ? 'ok' : 'off'}`}>{status === 'active' ? 'Active' : status === 'blocked' ? 'Blocked' : 'Suspended'}</span>
 )
 
-/* ───────────── Simple ───────────── */
-const Simple = ({ apps, rows, reload }) => {
-  const [selected, setSelected] = useState(rows[0]?.key.api_key ?? null)
-  const sel = rows.find((r) => r.key.api_key === selected) ?? null
-
-  const create = async () => {
-    const app = rows[0]?.app ?? apps[0]
-    if (!app) return
-    try { const k = await addKey(app.app_id); await reload(); setSelected(k.api_key); notifySuccess('New key created') }
-    catch { notifyError('Could not create a key') }
-  }
-
-  return (
-    <div className="k-page">
-      <div className="k-layout">
-        <div className="k-main">
-          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
-            <div>
-              <h1 className="k-h1">API keys</h1>
-              <p className="k-sub">A key lets your app read the Quran text and audio. Keep it private.</p>
-            </div>
-            <button className="k-btn p" onClick={create}>+ Create key</button>
-          </div>
-          <div className="k-card" style={{ overflow: 'hidden' }}>
-            {rows.map((r) => (
-              <div key={r.key.api_key} className={`k-row${r.key.api_key === selected ? ' picked' : ''}`}>
-                <button type="button" className="grow" onClick={() => setSelected(r.key.api_key)} style={{ all: 'unset', cursor: 'pointer', flex: 1, minWidth: 180 }} aria-label={`Open ${labelFor(r, rows)}`}>
-                  <div style={{ fontWeight: 600 }}>{labelFor(r, rows)}</div>
-                  <div className="k-mono k-muted" style={{ marginTop: 4 }}>{maskKey(r.key.api_key)}</div>
-                </button>
-                <CopyButton text={r.key.api_key} small disabled={r.key.status !== 'active'} />
-                <StatusPill status={r.key.status} />
-              </div>
-            ))}
-          </div>
-          <p className="k-muted" style={{ margin: 0, fontSize: '12.8px' }}>Free to use. Keep your keys private. Want projects, more restrictions or details? Switch to Advanced at the top.</p>
-        </div>
-        {sel && (
-          <div className="k-frame k-panel">
-            <KeyEditor apiKey={sel.key} label={labelFor(sel, rows)} onChanged={reload} onClose={() => setSelected(null)} />
-          </div>
-        )}
-      </div>
-    </div>
-  )
+const ago = (iso) => {
+  if (!iso) return 'never'
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  if (m < 2) return 'just now'
+  if (m < 60) return `${m} min ago`
+  if (m < 60 * 24) return `${Math.round(m / 60)} h ago`
+  const d = Math.round(m / 1440)
+  return d < 31 ? `${d} days ago` : new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
+export { ago }
 
-/* ───────────── Advanced ───────────── */
-const Advanced = ({ apps, rows, reload }) => {
-  const [appId, setAppId] = useState(apps[0]?.app_id ?? null)
-  const app = apps.find((a) => a.app_id === appId) ?? apps[0]
-  const appRows = useMemo(() => rows.filter((r) => r.app.app_id === app?.app_id), [rows, app])
-  const [selected, setSelected] = useState(null)
-  const sel = appRows.find((r) => r.key.api_key === selected) ?? appRows[0] ?? null
-  const [newName, setNewName] = useState(null)
-
-  // project details form
-  const [name, setName] = useState(''); const [website, setWebsite] = useState('')
-  const [commercial, setCommercial] = useState(false); const [services, setServices] = useState([])
+const NewKeyMenu = () => {
+  const [open, setOpen] = useState(false)
+  const navigate = useNavigate()
   useEffect(() => {
-    if (!app) return
-    setName(app.name ?? ''); setWebsite(app.website ?? ''); setCommercial(app.is_commercial); setServices(app.enabled_services)
-  }, [app])
-
-  const saveDetails = async () => {
-    if (!app) return
-    if (services.length === 0) { notifyError('Keep at least one service on'); return }
-    try { await updateApp(app.app_id, { name: name.trim() || null, website: website.trim() || null, is_commercial: commercial, enabled_services: services }); await reload(); notifySuccess('Saved') }
-    catch { notifyError('Could not save. Please try again.') }
-  }
-
-  const removeProject = async () => {
-    if (!app) return
-    if (!window.confirm(`Delete the project "${app.name || 'Untitled'}"? Its keys stop working and everything disappears from your list. This cannot be undone.`)) return
-    try { await deleteApp(app.app_id); setAppId(null); setSelected(null); await reload(); notifySuccess('Project deleted') }
-    catch { notifyError('Could not delete the project. Please try again.') }
-  }
-  const createProject = async () => {
-    try {
-      const a = await createApp({ name: (newName ?? '').trim() || 'New project', enabled_services: ALL_SERVICES })
-      await addKey(a.app_id); await reload(); setAppId(a.app_id); setSelected(null); setNewName(null)
-    } catch { notifyError('Could not create the project') }
-  }
-  const newKey = async () => {
-    if (!app) return
-    try { const k = await addKey(app.app_id); await reload(); setSelected(k.api_key); notifySuccess('New key created') } catch { notifyError('Could not create a key') }
-  }
-
+    if (!open) return undefined
+    const close = () => setOpen(false)
+    window.addEventListener('click', close)
+    return () => window.removeEventListener('click', close)
+  }, [open])
   return (
-    <div className="k-page" style={{ maxWidth: 1240 }}>
-      <div className="k-layout">
-        <nav className="k-side" aria-label="Projects">
-          <div className="k-muted" style={{ fontSize: '11.2px', fontWeight: 600, padding: '0 14.4px 6.4px' }}>PROJECTS</div>
-          {apps.map((a) => (
-            <button key={a.app_id} aria-current={a.app_id === app?.app_id} onClick={() => { setAppId(a.app_id); setSelected(null) }}>{a.name || 'My project'}</button>
+    <div className="k-menu">
+      <button type="button" className="k-btn p" aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open) }}>+ New key ▾</button>
+      {open && (
+        <div className="k-pop" role="menu">
+          {['quran', 'salat'].map((s) => (
+            <button type="button" role="menuitem" key={s} onClick={() => navigate(`/keys/start?service=${s}&another=1`)}><SvcLogo s={s} size={24} />{SERVICES[s].short} key</button>
           ))}
-          {newName === null
-            ? <button className="k-btn s" style={{ marginTop: '9.6px' }} onClick={() => setNewName('')}>+ New project</button>
-            : <div style={{ display: 'flex', flexDirection: 'column', gap: '6.4px', marginTop: '9.6px' }}>
-                <input className="k-input" autoFocus placeholder="Project name" aria-label="Project name" value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && createProject()} />
-                <div style={{ display: 'flex', gap: '6.4px' }}><button className="k-btn p s" onClick={createProject}>Create</button><button className="k-btn s" onClick={() => setNewName(null)}>Cancel</button></div>
-              </div>}
-        </nav>
-
-        {app && (
-          <div className="k-main">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' }}>
-              <div>
-                <h1 className="k-h1" style={{ fontSize: '24px' }}>{app.name || 'My project'}</h1>
-                <p className="k-sub">{[app.description, app.website].filter(Boolean).join(' · ') || 'No description yet'}</p>
-              </div>
-              <button className="k-btn p s" onClick={newKey}>+ New key</button>
-            </div>
-
-            <div className="k-card" style={{ overflow: 'hidden' }}>
-              <table className="k-table">
-                <thead><tr><th>Key</th><th>Restrictions</th><th>Status</th><th /></tr></thead>
-                <tbody>
-                  {appRows.map((r) => (
-                    <tr key={r.key.api_key} className={r.key.api_key === sel?.key.api_key ? 'picked' : ''}>
-                      <td>
-                        <button type="button" onClick={() => setSelected(r.key.api_key)} style={{ all: 'unset', cursor: 'pointer' }} aria-label={`Select ${labelFor(r, rows)}`}>
-                          <div style={{ fontWeight: 600 }}>{labelFor(r, rows)}</div>
-                          <div className="k-mono k-muted">{maskKey(r.key.api_key)}</div>
-                        </button>
-                      </td>
-                      <td>{describeRestrictions(r.key).map((t) => <span key={t} className="k-tag">{t}</span>)}{describeRestrictions(r.key).length === 0 && <span className="k-muted">None</span>}</td>
-                      <td><StatusPill status={r.key.status} /></td>
-                      <td style={{ textAlign: 'right' }}><CopyButton text={r.key.api_key} small disabled={r.key.status !== 'active'} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="k-grid2">
-              {sel && (
-                <div className="k-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                  <KeyEditor key={sel.key.api_key} apiKey={sel.key} label={`Restrictions for ${labelFor(sel, rows)}`} advanced onChanged={reload} />
-                </div>
-              )}
-              <div className="k-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ fontWeight: 700 }}>Project details</div>
-                <div><label className="k-label" htmlFor="pd-n">Name</label><input id="pd-n" className="k-input" value={name} onChange={(e) => setName(e.target.value)} /></div>
-                <div><label className="k-label" htmlFor="pd-w">Website</label><input id="pd-w" className="k-input" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://example.com" /></div>
-                <label className="k-check"><input type="checkbox" checked={commercial} onChange={(e) => setCommercial(e.target.checked)} />Commercial product</label>
-                <div style={{ display: 'flex', gap: '17.6px', flexWrap: 'wrap' }}>
-                  {ALL_SERVICES.map((s) => (
-                    <label key={s} className="k-check" style={{ textTransform: 'capitalize' }}>
-                      <input type="checkbox" checked={services.includes(s)} onChange={(e) => setServices(e.target.checked ? [...services, s] : services.filter((x) => x !== s))} />{s}
-                    </label>
-                  ))}
-                </div>
-                <div className="k-muted" style={{ fontSize: '12px', marginTop: 'auto' }}>Rate limits are set by GlobalQuran.</div>
-                <div style={{ display: 'flex', gap: '9.6px' }}>
-                  <button className="k-btn p s" onClick={saveDetails}>Save</button>
-                  <button className="k-btn d s" onClick={removeProject}>Delete project</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }
 
-/* ───────────── Page ───────────── */
 const AllKeys = () => {
-  const [mode, setMode] = useMode()
+  const navigate = useNavigate()
   const [data, setData] = useState(null)
   const [error, setError] = useState(false)
+  const [filter, setFilter] = useState('all')
+  const [query, setQuery] = useState('')
 
-  const reload = useCallback(async () => { setData(await loadAllKeys()) }, [])
-  useEffect(() => { reload().catch(() => setError(true)) }, [reload])
+  useEffect(() => { loadAllKeys().then(setData).catch(() => setError(true)) }, [])
+
+  const rows = useMemo(() => data?.rows ?? [], [data])
+  const shown = useMemo(() => rows.filter((r) => (filter === 'all' || coversService(r, filter))
+    && (!query || `${r.app.name || ''} ${(r.key.allowed_domains || []).join(' ')} ${r.app.website || ''}`.toLowerCase().includes(query.toLowerCase()))), [rows, filter, query])
 
   if (error) return <div className="k-center"><div className="k-card k-hero">Could not load your keys. Please refresh.</div></div>
   if (!data) return <div className="k-center"><Spinner text="Loading your keys..." /></div>
-  if (data.rows.length === 0) return <Navigate to="/keys/start" replace />
+  if (rows.length === 0) return <Navigate to="/keys/start" replace />
+
+  const count = (s) => rows.filter((r) => coversService(r, s)).length
+  const open = (r) => navigate(`/keys/all/${r.key.api_id}`)
+
   return (
-    <>
-      <div className="k-page" style={{ paddingBottom: 0, display: 'flex', justifyContent: 'flex-end' }}>
-        <div className="k-seg2" role="group" aria-label="Mode">
-          <button aria-pressed={mode === 'simple'} onClick={() => setMode('simple')}>Simple</button>
-          <button aria-pressed={mode === 'advanced'} onClick={() => setMode('advanced')}>Advanced</button>
+    <div className="k-page">
+      <KeysTabs />
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+        <div>
+          <h1 className="k-h1">All keys</h1>
+          <p className="k-sub">Each key works for one service. Click a key to see its usage and settings.</p>
         </div>
+        <NewKeyMenu />
       </div>
-      {mode === 'advanced' ? <Advanced {...data} reload={reload} /> : <Simple {...data} reload={reload} />}
-    </>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div className="k-seg2" role="group" aria-label="Show keys for">
+          {[['all', 'All', rows.length], ['quran', 'Quran', count('quran')], ['salat', 'MuslimSalat', count('salat')]].map(([id, label, n]) => (
+            <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label} <span className="k-muted" style={{ fontWeight: 400 }}>{n}</span></button>
+          ))}
+        </div>
+        <input className="k-input k-search" type="search" placeholder="Search by name or website" aria-label="Search keys" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
+      <div className="k-card" style={{ overflowX: 'auto' }}>
+        <table className="k-table k-keys">
+          <thead><tr><th>Key</th><th>Service</th><th>Where it runs</th><th>Last used</th><th>Status</th><th aria-label="Open" /></tr></thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr key={r.key.api_key} tabIndex={0} onClick={() => open(r)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(r) } }}>
+                <td><Link to={`/keys/all/${r.key.api_id}`} onClick={(e) => e.stopPropagation()} style={{ fontWeight: 700, color: 'inherit', textDecoration: 'none' }}>{labelFor(r, rows)}</Link><div className="k-mono k-muted" style={{ fontSize: 12 }}>{maskKey(r.key.api_key)}</div></td>
+                <td><SvcBadge s={r.service} /></td>
+                <td className="k-muted">{r.key.allowed_domains?.length ? r.key.allowed_domains.join(', ') : 'Anywhere'}</td>
+                <td className="k-muted">{ago(r.key.last_access)}</td>
+                <td><StatusPill status={r.key.status} /></td>
+                <td className="k-go" aria-hidden="true">›</td>
+              </tr>
+            ))}
+            {shown.length === 0 && <tr><td colSpan={6} className="k-muted">No keys match.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <div className="k-card k-other">
+        <div style={{ flex: '1 1 300px' }}>
+          <b>Need more than the rate limit?</b>
+          <div className="k-note" style={{ marginTop: 2 }}>A dedicated server is your own copy of the API: always on, no rate limit. Coming soon.</div>
+        </div>
+        <InterestButton />
+      </div>
+    </div>
   )
 }
 export default AllKeys

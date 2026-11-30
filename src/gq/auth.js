@@ -23,7 +23,10 @@ function check() {
 
 // Signing in from the docs lands on the key page, unless a page asked to come back to itself.
 export function signInUrl(back) {
-  return `${LOGIN_URL}?reason=api&redirect=${encodeURIComponent(back || window.location.origin + KEYS_URL)}`;
+  const to = back || window.location.origin + KEYS_URL;
+  // coming from muslimsalat.com (?for=salat): the sign-in page says "MuslimSalat API key"
+  const reason = /[?&]for=salat\b/.test(to) ? 'salat' : 'api';
+  return `${LOGIN_URL}?reason=${reason}&redirect=${encodeURIComponent(to)}`;
 }
 
 // Google's "Continue as <name>" card. Shown once per page load to visitors who are signed out.
