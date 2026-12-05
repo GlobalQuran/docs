@@ -1,5 +1,5 @@
 /** "Put it to work" for a MuslimSalat key: the prayer-times widget, the Qibla compass, or an API call, with the key already in the code. */
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { KCopy } from './ui'
 
 const MS = 'https://muslimsalat.com'
@@ -8,18 +8,52 @@ const TABS = [['widget', 'Prayer times on my site'], ['qibla', 'Qibla compass'],
 
 const slug = (s) => s.trim().toLowerCase().replace(/\s+/g, '-') || 'london'
 
+/** The real answer of the call, fetched again a moment after the place or period stops changing. */
+const LiveJSON = ({ url }) => {
+  const [state, setState] = useState({ busy: true })
+  useEffect(() => {
+    const ctl = new AbortController()
+    setState((s) => ({ ...s, busy: true }))
+    const t = setTimeout(async () => {
+      const t0 = performance.now()
+      try {
+        const r = await fetch(url, { signal: ctl.signal })
+        const text = await r.text()
+        let body = text
+        try { body = JSON.stringify(JSON.parse(text), null, 2) } catch (e) { /* not JSON: show as it came */ }
+        setState({ busy: false, status: r.status, ms: Math.round(performance.now() - t0), body })
+      } catch (e) {
+        if (!ctl.signal.aborted) setState({ busy: false, error: 'The call could not be made from this page. Try the URL in a new tab.' })
+      }
+    }, 600)
+    return () => { clearTimeout(t); ctl.abort() }
+  }, [url])
+  return (
+    <div className="k-preview">
+      <div className="tb" style={{ justifyContent: 'space-between' }}>
+        <span style={{ display: 'flex', gap: 5 }}><s /><s /><s /></span>
+        <span className="k-muted" style={{ fontSize: 11.5 }}>
+          {state.busy ? 'Calling…' : state.error ? 'Failed' : `HTTP ${state.status} · ${state.ms} ms`}
+        </span>
+      </div>
+      <pre className="k-json" aria-live="polite" aria-busy={state.busy}>{state.error || state.body || ''}</pre>
+    </div>
+  )
+}
+
 const SalatGuide = ({ apiKey }) => {
   const [tab, setTab] = useState('widget')
   const [place, setPlace] = useState('London')
   const [design, setDesign] = useState('astrolabe')
   const [color, setColor] = useState('dark')
+  const [period, setPeriod] = useState('weekly')
 
   const q = new URLSearchParams({ location: slug(place), style: 'panel', design, color, header: 'yes', key: apiKey })
   const widgetSrc = `${MS}/code/mstimes.php?${q.toString()}`
   const widget = `<iframe src="${widgetSrc}" width="340" height="480" style="border:0" title="Prayer times"></iframe>`
   const qiblaSrc = `${MS}/qibla?city=${encodeURIComponent(slug(place))}&key=${apiKey}`
   const qibla = `<iframe src="${qiblaSrc}" width="360" height="560" style="border:0" allow="accelerometer; magnetometer; gyroscope" title="Qibla finder"></iframe>`
-  const call = `${MS}/${encodeURIComponent(slug(place))}/weekly.json?key=${apiKey}`
+  const call = `${MS}/${encodeURIComponent(slug(place))}/${period}.json?key=${apiKey}`
   const curl = `curl "${call}"`
   const js = `const r = await fetch("${call}");\nconst data = await r.json();\nconsole.log(data.items[0]); // fajr, dhuhr, asr, maghrib, isha`
 
@@ -44,6 +78,14 @@ const SalatGuide = ({ apiKey }) => {
                 </select>
               </div>
             )}
+            {tab === 'api' && (
+              <div className="r" style={{ flex: '1 1 140px' }}>
+                <label className="k-label" htmlFor="sg-t">Period</label>
+                <select id="sg-t" className="k-input" value={period} onChange={(e) => setPeriod(e.target.value)}>
+                  <option value="daily">One day</option><option value="weekly">A week</option><option value="monthly">A month</option><option value="ramadan">Ramadan</option>
+                </select>
+              </div>
+            )}
             {tab === 'widget' && (
               <div className="r" style={{ flex: '1 1 120px' }}>
                 <label className="k-label" htmlFor="sg-c">Colours</label>
@@ -64,7 +106,7 @@ const SalatGuide = ({ apiKey }) => {
             <div className="k-note">Or a still picture: <span className="k-mono">{`${MS}/qibla_compass/300/119.svg`}</span> (the number is the direction in degrees).</div>
           </>}
           {tab === 'api' && <>
-            <div className="k-cap"><span>A week of prayer times as JSON</span><KCopy text={call} small label="Copy URL" /></div>
+            <div className="k-cap"><span>{{ daily: 'One day', weekly: 'A week', monthly: 'A month', ramadan: 'All of Ramadan' }[period]} of prayer times as JSON</span><KCopy text={call} small label="Copy URL" /></div>
             <div className="k-code" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>{curl}</div>
             <div className="k-cap" style={{ marginTop: 6 }}><span>JavaScript</span><KCopy text={js} small /></div>
             <div className="k-code">{js}</div>
@@ -83,7 +125,8 @@ const SalatGuide = ({ apiKey }) => {
               <span className="k-muted" style={{ fontSize: 12.8 }}>The still picture, for places where a live page cannot go.</span>
             </div>
           </>}
-          {tab === 'api' && <div className="k-muted" style={{ fontSize: 13.6, lineHeight: 1.6 }}>
+          {tab === 'api' && <LiveJSON url={call} />}
+          {tab === 'api' && <div className="k-muted" style={{ fontSize: 12.8, lineHeight: 1.6, marginTop: 8 }}>
             Your key's settings (how places are found, prayer method, Asr) apply to every call. A call can still pass its own <span className="k-mono">method</span> or <span className="k-mono">asr</span>.
           </div>}
         </div>
