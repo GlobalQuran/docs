@@ -17,7 +17,8 @@ const SalatGuide = ({ apiKey }) => {
   const q = new URLSearchParams({ location: slug(place), style: 'panel', design, color, header: 'yes', key: apiKey })
   const widgetSrc = `${MS}/code/mstimes.php?${q.toString()}`
   const widget = `<iframe src="${widgetSrc}" width="340" height="480" style="border:0" title="Prayer times"></iframe>`
-  const qibla = `<iframe src="${MS}/qibla?city=${encodeURIComponent(slug(place))}&key=${apiKey}" width="360" height="560" style="border:0" allow="accelerometer; magnetometer; gyroscope" title="Qibla finder"></iframe>`
+  const qiblaSrc = `${MS}/qibla?city=${encodeURIComponent(slug(place))}&key=${apiKey}`
+  const qibla = `<iframe src="${qiblaSrc}" width="360" height="560" style="border:0" allow="accelerometer; magnetometer; gyroscope" title="Qibla finder"></iframe>`
   const call = `${MS}/${encodeURIComponent(slug(place))}/weekly.json?key=${apiKey}`
   const curl = `curl "${call}"`
   const js = `const r = await fetch("${call}");\nconst data = await r.json();\nconsole.log(data.items[0]); // fajr, dhuhr, asr, maghrib, isha`
@@ -73,7 +74,16 @@ const SalatGuide = ({ apiKey }) => {
         <div className="k-br">
           {tab === 'widget' && <div className="k-preview"><div className="tb"><s /><s /><s /></div>
             <iframe title="Prayer times preview" src={widgetSrc} style={{ display: 'block', width: '100%', height: 480, border: 0 }} loading="lazy" /></div>}
-          {tab !== 'widget' && <div className="k-muted" style={{ fontSize: 13.6, lineHeight: 1.6 }}>
+          {tab === 'qibla' && <>
+            <div className="k-preview"><div className="tb"><s /><s /><s /></div>
+              <iframe title="Qibla finder preview" src={qiblaSrc} allow="accelerometer; magnetometer; gyroscope" style={{ display: 'block', width: '100%', height: 560, border: 0 }} loading="lazy" /></div>
+            <div className="k-muted" style={{ fontSize: 12.8, marginTop: 8, textAlign: 'center' }}>On a phone the compass turns with the phone. On a computer it shows the direction from north.</div>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 14 }}>
+              <img src={`${MS}/qibla_compass/160/119.svg`} width="80" height="80" alt="Still Qibla compass picture, 119 degrees" loading="lazy" />
+              <span className="k-muted" style={{ fontSize: 12.8 }}>The still picture, for places where a live page cannot go.</span>
+            </div>
+          </>}
+          {tab === 'api' && <div className="k-muted" style={{ fontSize: 13.6, lineHeight: 1.6 }}>
             Your key's settings (how places are found, prayer method, Asr) apply to every call. A call can still pass its own <span className="k-mono">method</span> or <span className="k-mono">asr</span>.
           </div>}
         </div>
