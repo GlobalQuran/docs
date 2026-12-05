@@ -68,7 +68,7 @@ const UseType = ({ app, onSaved }) => {
   return (
     <div className="k-card k-sect">
       <h2 className="k-h3" style={{ margin: 0 }}>How this key is used</h2>
-      {!app.use_type && <div className="k-warn">Not set yet. Please choose one: it helps us plan, and the API stays free either way.</div>}
+      {!app.use_type && <div className="k-warn">Not set yet. Please choose one: it helps us plan.</div>}
       <div className="k-choices" role="radiogroup" aria-label="How this key is used" aria-busy={busy}>
         {USE_TYPES.map((u) => (
           <button type="button" key={u.id} className="k-choice" role="radio" aria-checked={app.use_type === u.id} disabled={busy} onClick={() => set(u.id)}>
