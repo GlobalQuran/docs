@@ -3,7 +3,7 @@
 const now = new Date().toISOString();
 const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
 const only = (() => { try { const m = new URLSearchParams(window.location.search).get('mock'); if (m) sessionStorage.setItem('gq_mock', m); return sessionStorage.getItem('gq_mock'); } catch (e) { return null; } })();
-const mkApp = (id, name, services, website) => ({ app_id: id, user_id: 1, name, description: null, website, is_commercial: false, is_payee: false, enabled_services: services, status: 'active', created_at: ago(id * 10), updated_at: now });
+const mkApp = (id, name, services, website) => ({ app_id: id, user_id: 1, name, description: null, website, is_commercial: false, use_type: id === 2 ? 'nonprofit' : null, is_payee: false, enabled_services: services, status: 'active', created_at: ago(id * 10), updated_at: now });
 let apps = [mkApp(1, 'Reader app', ['quran', 'salat', 'hadith'], 'https://example.com'), mkApp(2, 'Masjid website', ['salat'], 'https://masjid-example.org'), mkApp(3, 'iPhone app', ['quran'], null)];
 if (only === 'quran') apps = [apps[2]];
 if (only === 'salat') apps = [apps[1]];
@@ -19,6 +19,8 @@ window.fetch = (url, opts = {}) => {
   if (u.includes('/auth/me')) return json({ email: 'you@example.com', name: 'Test User' });
   const m = u.match(/\/apps\/(\d+)\/keys/);
   if (m) { const k = keys[m[1]] || []; return json({ keys: k, total: k.length, page: 1, page_size: 100, total_pages: 1 }); }
+  const put = u.match(/\/apps\/(\d+)$/);
+  if (put && opts.method === 'PUT') { apps = apps.map((a) => (String(a.app_id) === put[1] ? { ...a, ...body } : a)); return json(apps.find((a) => String(a.app_id) === put[1])); }
   if (u.includes('/apps')) return json({ apps, total: apps.length, page: 1, page_size: 100, total_pages: 1 });
   if (u.includes('/settings/salat')) {
     if (body.places === 'google' && !body.google_key && settings.places !== 'google') return json({ detail: 'Enter your Google Maps API key (Geocoding API enabled).' }, 422);

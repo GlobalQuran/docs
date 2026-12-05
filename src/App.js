@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { store } from './store';
 import './App.css';
@@ -29,7 +29,6 @@ import KeysHome from './keys/KeysHome';
 import GetKey from './keys/GetKey';
 import AllKeys from './keys/AllKeys';
 import KeyPage from './keys/KeyPage';
-import Account from './keys/Account';
 
 const ScrollTop = () => {
   const { pathname } = useLocation();
@@ -60,7 +59,7 @@ function App() {
                 <Route path="/keys/start" element={<Protected><GetKey /></Protected>} />
                 <Route path="/keys/all" element={<Protected><AllKeys /></Protected>} />
                 <Route path="/keys/all/:id" element={<Protected><KeyPage /></Protected>} />
-                <Route path="/keys/account" element={<Protected><Account /></Protected>} />
+                <Route path="/keys/account" element={<Navigate to="/keys/all" replace />} />
               </Route>
               <Route path="/embed" element={<EmbedPage />} />
               <Route path="/data" element={<DataPage />} />

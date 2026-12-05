@@ -12,6 +12,14 @@ export const serviceOf = (app) => {
   const on = (app.enabled_services || []).filter((s) => SERVICE_IDS.includes(s));
   return on.length === 1 ? on[0] : 'both';
 };
+/** How a key is used: asked when a key is made, changeable on its page. */
+export const USE_TYPES = [
+  { id: 'personal', name: 'Personal', text: 'Just me: a personal site, a learning project, a free hobby app.' },
+  { id: 'nonprofit', name: 'Non-profit', text: 'A masjid, charity, school or community group.' },
+  { id: 'commercial', name: 'Commercial', text: 'A business, or a paid app or service.' },
+];
+export const useTypeName = (id) => (USE_TYPES.find((u) => u.id === id) || {}).name || 'Not set';
+
 export const coversService = (row, s) => row.service === s || row.service === 'both';
 
 let hasKeysNow = null;
@@ -46,12 +54,13 @@ export function labelFor(row, rows) {
 const domainOf = (site) => site.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 
 /** A new key for one service. Each key gets its own (hidden) project holding its name and website. */
-export async function createKey({ service, name, website = '', lockToWebsite = false, commercial = false }) {
+export async function createKey({ service, name, website = '', lockToWebsite = false, useType }) {
   const site = website.trim();
   const app = await createApp({
     name: name.trim() || (service === 'salat' ? 'My MuslimSalat key' : 'My Quran key'),
     website: site ? (site.startsWith('http') ? site : `https://${site}`) : null,
-    is_commercial: commercial,
+    use_type: useType,
+    is_commercial: useType === 'commercial',
     enabled_services: [service],
   });
   let key = await createAPIKey(app.app_id);

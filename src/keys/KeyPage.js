@@ -3,10 +3,9 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { activateAPIKey, deleteAPIKey, getKeyUsage, revokeAPIKey, updateApp } from './api'
 import { ago, StatusPill } from './AllKeys'
-import { fmt, labelFor, loadAllKeys, SERVICES } from './data'
+import { fmt, labelFor, loadAllKeys, SERVICES, USE_TYPES } from './data'
 import { InterestButton } from './InterestDialog'
 import KeyEditor from './KeyEditor'
-import KeysTabs from './KeysTabs'
 import SalatSettings from './SalatSettings'
 import { KCopy, notifyError, notifySuccess, Spinner, SvcBadge, SvcLogo } from './ui'
 
@@ -57,6 +56,30 @@ const RateLimit = ({ apiKey, service }) => {
   )
 }
 
+/** How the key is used: personal, non-profit or commercial. Keys made before this was asked show "Not set yet". */
+const UseType = ({ app, onSaved }) => {
+  const [busy, setBusy] = useState(false)
+  const set = async (id) => {
+    if (id === app.use_type) return
+    setBusy(true)
+    try { await updateApp(app.app_id, { use_type: id }); await onSaved(); notifySuccess('Saved') }
+    catch { notifyError('Could not save. Please try again.') } finally { setBusy(false) }
+  }
+  return (
+    <div className="k-card k-sect">
+      <h2 className="k-h3" style={{ margin: 0 }}>How this key is used</h2>
+      {!app.use_type && <div className="k-warn">Not set yet. Please choose one: it helps us plan, and the API stays free either way.</div>}
+      <div className="k-choices" role="radiogroup" aria-label="How this key is used" aria-busy={busy}>
+        {USE_TYPES.map((u) => (
+          <button type="button" key={u.id} className="k-choice" role="radio" aria-checked={app.use_type === u.id} disabled={busy} onClick={() => set(u.id)}>
+            <b>{u.name}</b><span className="t">{u.text}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 const KeyPage = () => {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -71,7 +94,7 @@ const KeyPage = () => {
   if (error) return <div className="k-center"><div className="k-card k-hero">Could not load this key. Please refresh.</div></div>
   if (!data) return <div className="k-center"><Spinner text="Loading the key..." /></div>
   const row = data.rows.find((r) => String(r.key.api_id) === String(id))
-  if (!row) return <div className="k-page"><KeysTabs /><div className="k-card k-hero">This key is not in your list. <Link to="/keys/all" style={{ textDecoration: 'underline' }}>All keys</Link></div></div>
+  if (!row) return <div className="k-page"><div className="k-card k-hero">This key is not in your list. <Link to="/keys/all" style={{ textDecoration: 'underline' }}>All keys</Link></div></div>
 
   const k = row.key
   const svc = row.service
@@ -100,7 +123,6 @@ const KeyPage = () => {
 
   return (
     <div className="k-page">
-      <KeysTabs />
       <nav className="k-crumbs" aria-label="Breadcrumb"><Link to="/keys">API keys</Link><span aria-hidden="true">›</span><Link to="/keys/all">All keys</Link><span aria-hidden="true">›</span><b aria-current="page">{name}</b></nav>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
@@ -138,6 +160,8 @@ const KeyPage = () => {
           {hasSalat ? <SalatSettings apiKey={k.api_key} /> : <div className="k-empty">Nothing to set. Choose the text, translation and reciter in each request.</div>}
         </div>
       </div>
+
+      <UseType app={row.app} onSaved={reload} />
 
       <div className="k-card k-sect k-danger">
         <h2 className="k-h3" style={{ margin: 0 }}>Suspend or delete</h2>

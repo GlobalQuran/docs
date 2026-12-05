@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { coversService, labelFor, loadAllKeys, maskKey, SERVICES } from './data'
 import { InterestButton } from './InterestDialog'
-import KeysTabs from './KeysTabs'
 import { Spinner, SvcBadge, SvcLogo } from './ui'
 
 export const StatusPill = ({ status }) => (
@@ -66,7 +65,6 @@ const AllKeys = () => {
 
   return (
     <div className="k-page">
-      <KeysTabs />
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
         <div>
           <h1 className="k-h1">All keys</h1>

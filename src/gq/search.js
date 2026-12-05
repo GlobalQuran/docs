@@ -16,7 +16,7 @@ const PAGES = [
   ['About', '/about', 'about us team'],
   ['Contact', '/contact', 'contact email feedback'],
   ['My API keys', '/keys', 'key keys api key create delete suspend muslimsalat salat prayer quran usage'],
-  ['Account: commercial use', '/keys/account', 'account commercial non-commercial organisation'],
+  ['New API key', '/keys/start?another=1', 'new key create quran muslimsalat salat personal non-profit nonprofit commercial'],
 ];
 
 const STATIC = [

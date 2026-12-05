@@ -212,3 +212,6 @@ html.night .gq-legacy{background:#fff}
 .gq-new .subrow a:hover{color:var(--ink)}
 .gq-new .subrow a.on{color:var(--ink);border-bottom-color:var(--fill)}
 .gq-new .subrow a.help{margin-left:auto;color:var(--goldink)}
+.gq-new .subrow a.newkey{margin-left:8px;padding:6px 14px;border:0;border-radius:18px;background:var(--fill);color:var(--fillink)}
+.gq-new .subrow a.newkey:hover{color:var(--fillink);filter:brightness(1.08)}
+.gq-new .subrow a.newkey.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--fill)}

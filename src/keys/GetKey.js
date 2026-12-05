@@ -1,8 +1,7 @@
 /** Step 1: a new key. Which service, where it runs, then the key is made. Also used for "+ New key" (?service=). */
 import React, { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { putAccount } from './api'
-import { cameFor, createKey, SERVICES, setKeyType, setLastService } from './data'
+import { cameFor, createKey, SERVICES, setKeyType, setLastService, USE_TYPES } from './data'
 import { notifyError, SvcLogo } from './ui'
 
 const CHOICES = [
@@ -23,16 +22,17 @@ const GetKey = () => {
   const [where, setWhere] = useState('website')
   const [website, setWebsite] = useState('')
   const [name, setName] = useState('')
-  const [commercial, setCommercial] = useState(false)
+  const [useType, setUseType] = useState(null)
+  const [missing, setMissing] = useState(false)
   const [busy, setBusy] = useState(false)
   const sal = service === 'salat'
 
   const submit = async (e) => {
     e.preventDefault()
+    if (!useType) { setMissing(true); document.getElementById('use-q')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
     setBusy(true)
     try {
-      const { key } = await createKey({ service, name, website: where === 'website' ? website : '', commercial, lockToWebsite: where === 'website' })
-      if (commercial) await putAccount({ is_commercial: true }).catch(() => null)
+      const { key } = await createKey({ service, name, website: where === 'website' ? website : '', useType, lockToWebsite: where === 'website' })
       setKeyType(where)
       setLastService(service)
       navigate(another ? `/keys/all/${key.api_id}` : `/keys?service=${service}`, { replace: true })
@@ -83,12 +83,18 @@ const GetKey = () => {
             <input id="nm" className="k-input" placeholder={sal ? 'Masjid website' : 'My project'} value={name} onChange={(e) => setName(e.target.value)} />
           </div>
         </div>
-        {!another && (
-          <label className="k-check">
-            <input type="checkbox" checked={commercial} onChange={(e) => setCommercial(e.target.checked)} />
-            <span>This is for a commercial product <span className="k-muted">(optional, helps us plan; change it later under Account)</span></span>
-          </label>
-        )}
+        <div>
+          <div className="k-label" id="use-q">How will it be used? <span className="k-req">required</span></div>
+          <div className="k-choices" role="radiogroup" aria-labelledby="use-q" aria-required="true" aria-invalid={missing && !useType}>
+            {USE_TYPES.map((u) => (
+              <button type="button" key={u.id} className="k-choice" role="radio" aria-checked={useType === u.id} onClick={() => { setUseType(u.id); setMissing(false) }}>
+                <b>{u.name}</b><span className="t">{u.text}</span>
+              </button>
+            ))}
+          </div>
+          {missing && !useType && <div className="k-err" role="alert" style={{ marginTop: 8 }}>Choose how the key will be used. You can change it later on the key's page.</div>}
+          {!missing && <div className="k-muted" style={{ fontSize: 12.5, marginTop: 6 }}>The APIs are free either way. It helps us plan, and you can change it later.</div>}
+        </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
           <span className="k-muted" style={{ fontSize: '12.8px' }}>
             {sal ? 'Place lookup and prayer method start on our defaults. Change them on the key\'s page.' : 'You can change all of this later.'}
