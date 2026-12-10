@@ -12,6 +12,7 @@ const LINKS = [
   ['/audio', 'Audio'],
   ['/assets', 'Assets'],
   ['/pdf', 'Quran PDF', false, true],
+  ['https://globalquran.com/apps', 'Apps'],   // every Global Quran app (phone, computer, TV, watch, headset); the page lives on globalquran.com
 ];
 
 const REPO = 'GlobalQuran/quran-anywhere';
@@ -54,7 +55,7 @@ const Bar = () => {
           </button>
           <div className="navlinks">
             {LINKS.map(([to, label, , isNew]) => (
-              to === '/api' && user ? (
+              to.startsWith('https://') ? <a key={to} href={to} className="lk">{label}</a> : to === '/api' && user ? (
                 <Link key={to} to={KEYS_URL} className={`lk ${on('/keys') ? 'on' : ''}`} title="Your keys">{label}</Link>
               ) : <NavLink key={to} to={to} end={to === '/'} className={`lk ${on(to) ? 'on' : ''}`}>
                 {label}{isNew && <span className="new">NEW</span>}
