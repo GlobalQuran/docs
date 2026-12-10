@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ThemeToggle, GITHUB } from './ui';
 import { useSession, signInUrl, signOut, KEYS_URL } from './auth';
@@ -12,10 +12,41 @@ const LINKS = [
   ['/audio', 'Audio'],
   ['/assets', 'Assets'],
   ['/pdf', 'Quran PDF', false, true],
-  ['https://globalquran.com/apps', 'Apps'],   // every Global Quran app (phone, computer, TV, watch, headset); the page lives on globalquran.com
+  ['apps', 'Apps'],   // a small menu: the Quran apps (globalquran.com/apps) and the prayer times apps (muslimsalat.com/apps)
 ];
 
 const REPO = 'GlobalQuran/quran-anywhere';
+
+// "Apps ▾": the Quran apps or the prayer times apps (MuslimSalat, from the same team)
+const APPS = [
+  ['https://globalquran.com/apps', '/logo192.png', 'Quran apps', 'Global Quran on phone, computer, TV, watch, headset'],
+  ['https://muslimsalat.com/apps', '/muslimsalat-192.png', 'Prayer times apps', 'MuslimSalat: Android, Chrome, Vision Pro and more'],
+];
+
+const AppsMenu = () => {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <span className="appsmenu" ref={box}>
+      <button type="button" className={`lk ${open ? 'on' : ''}`} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>Apps ▾</button>
+      {open && (
+        <div className="results appspop">
+          {APPS.map(([href, icon, name, sub]) => (
+            <a key={href} href={href}><img src={icon} alt="" width="40" height="40" /><span><b>{name}</b><small>{sub}</small></span></a>
+          ))}
+        </div>
+      )}
+    </span>
+  );
+};
 
 function useRepoCounts() {
   const [c, setC] = useState(null);
@@ -55,7 +86,7 @@ const Bar = () => {
           </button>
           <div className="navlinks">
             {LINKS.map(([to, label, , isNew]) => (
-              to.startsWith('https://') ? <a key={to} href={to} className="lk">{label}</a> : to === '/api' && user ? (
+              to === 'apps' ? <AppsMenu key={to} /> : to === '/api' && user ? (
                 <Link key={to} to={KEYS_URL} className={`lk ${on('/keys') ? 'on' : ''}`} title="Your keys">{label}</Link>
               ) : <NavLink key={to} to={to} end={to === '/'} className={`lk ${on(to) ? 'on' : ''}`}>
                 {label}{isNew && <span className="new">NEW</span>}

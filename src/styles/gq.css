@@ -215,3 +215,12 @@ html.night .gq-legacy{background:#fff}
 .gq-new .subrow a.newkey{margin-left:8px;padding:6px 14px;border:0;border-radius:18px;background:var(--fill);color:var(--fillink)}
 .gq-new .subrow a.newkey:hover{color:var(--fillink);filter:brightness(1.08)}
 .gq-new .subrow a.newkey.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--fill)}
+
+/* the "Apps" menu in the top bar (Bar.js AppsMenu) */
+.gq-new .appsmenu{position:relative;display:inline-flex}
+.gq-new .appsmenu button.lk{border:0;background:none;font-family:inherit;cursor:pointer}
+.gq-new .appspop{left:auto;right:0;top:44px;width:330px}
+.gq-new .appspop a{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.gq-new .appspop img{width:40px;height:40px;border-radius:10px;flex:none}
+.gq-new .appspop b{display:block;font-size:15px}
+@media (max-width:900px){.gq-new .appsmenu{flex-direction:column;align-items:flex-start;width:100%}.gq-new .appspop{position:static;width:100%;margin-top:6px;box-shadow:none}}
