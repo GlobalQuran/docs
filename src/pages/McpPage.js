@@ -85,6 +85,8 @@ const McpPage = () => (
         <div className="card"><div className="h3">Privacy</div>
           <div className="small mute" style={{ margin: '6px 0 10px' }}>No account, and your conversation never reaches us. Only the request and standard logs.</div>
           <Link className="btn s" to="/mcp/privacy">MCP privacy</Link></div>
+        <div className="card"><div className="h3">Directories</div>
+          <div className="small mute" style={{ marginTop: 6 }}>Listed on <a href="https://glama.ai/mcp/connectors/com.globalquran/mcp" style={{ textDecoration: 'underline' }}>Global Quran on Glama</a> and in the <a href="https://registry.modelcontextprotocol.io/v0/servers?search=com.globalquran/mcp" style={{ textDecoration: 'underline' }}>official MCP registry</a> as <span className="mono">com.globalquran/mcp</span>.</div></div>
         <div className="frame" style={{ padding: 18 }}><div className="h3">Keeping this online costs money</div>
           <div className="small mute" style={{ margin: '6px 0 12px' }}>It is free and has no ads, paid by donors.</div>
           <a className="btn g s" href="/donate">Support Global Quran</a></div>
