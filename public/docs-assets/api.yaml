@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-    title: API Documentation
+    title: Global Quran API
     version: '1.0'
     description: |-
         ## Getting Started
@@ -96,6 +96,7 @@ info:
         name: Global Quran
         url: 'https://blog.globalquran.com/contact-us/'
     license:
+        name: W3C Software Notice and License
         identifier: W3C
     summary: 'GlobalQuran (GQ) aims to enable different website, mobile, and desktop developers to reuse existing codebases and quickly embed Quran on their websites.'
 servers:
@@ -177,7 +178,7 @@ paths:
                 '403':
                     $ref: '#/components/responses/forbidden'
                 '500':
-                    $ref: '#/components/responses/internalError'
+                    $ref: '#/components/responses/internalServerError'
             operationId: get-surah-metadata-v1
             description: |-
                 Get metadata for all 114 surahs including Arabic names, English names, 
@@ -2422,11 +2423,6 @@ components:
                               ayah: 6
                               verse: مِنَ الْجِنَّةِ وَالنَّاسِ
             title: All With One Call
-    securitySchemes:
-        key:
-            type: apiKey
-            in: query
-            name: API Key
     parameters:
         jsoncallback:
             name: jsoncallback
@@ -4225,300 +4221,6 @@ components:
                     schema:
                         type: string
                         example: "GlobalQuran.com\nSurah: 1\nQuran ID: quran-simple\nVerses:\n--------\nAyah 1: بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\n\nAyah 2: الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ"
-        quranTextAyah:
-            description: Single ayah response
-            content:
-                application/json:
-                    schema:
-                        type: object
-                        properties:
-                            quran:
-                                type: object
-                                additionalProperties:
-                                    type: object
-                                    additionalProperties:
-                                        $ref: '#/components/schemas/verse'
-                    examples:
-                        ayah-example:
-                            value:
-                                quran:
-                                    quran-simple:
-                                        "1":
-                                            id: 1
-                                            surah: 1
-                                            ayah: 1
-                                            verse: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
-                application/javascript:
-                    schema:
-                        type: string
-                        example: "quranData({\"quran\":{\"quran-simple\":{\"1\":{\"id\":1,\"surah\":1,\"ayah\":1,\"verse\":\"بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\"}}}});"
-                text/plain:
-                    schema:
-                        type: string
-                        example: "GlobalQuran.com\nVerse: 1\nQuran ID: quran-simple\nContent:\n--------\nVerse 1 (Surah 1, Ayah 1):\nبِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
-        quranCompleteData:
-            description: Complete Quran data response
-            content:
-                application/json:
-                    schema:
-                        type: object
-                        properties:
-                            quran:
-                                type: object
-                                additionalProperties:
-                                    type: object
-                                    additionalProperties:
-                                        $ref: '#/components/schemas/verse'
-                    examples:
-                        complete-example:
-                            value:
-                                quran:
-                                    quran-simple:
-                                        "1":
-                                            id: 1
-                                            surah: 1
-                                            ayah: 1
-                                            verse: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
-                                        "2":
-                                            id: 2
-                                            surah: 1
-                                            ayah: 2
-                                            verse: "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ"
-                                        "6236":
-                                            id: 6236
-                                            surah: 114
-                                            ayah: 6
-                                            verse: "مِنَ الْجِنَّةِ وَالنَّاسِ"
-                application/javascript:
-                    schema:
-                        type: string
-                        example: "quranData({\"quran\":{\"quran-simple\":{\"1\":{\"id\":1,\"surah\":1,\"ayah\":1,\"verse\":\"بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\"},\"6236\":{\"id\":6236,\"surah\":114,\"ayah\":6,\"verse\":\"مِنَ الْجِنَّةِ وَالنَّاسِ\"}}}});"
-                text/plain:
-                    schema:
-                        type: string
-                        example: "GlobalQuran.com\nComplete Quran\nQuran ID: quran-simple\nTotal Verses: 6236\n\n[Complete Quran text in plain format]"
-        requestAll:
-            description: Combined Quran data and language information response
-            content:
-                application/json:
-                    schema:
-                        type: object
-                        properties:
-                            quran:
-                                type: object
-                                additionalProperties:
-                                    type: object
-                                    additionalProperties:
-                                        $ref: '#/components/schemas/verse'
-                            quranList:
-                                type: object
-                                additionalProperties:
-                                    $ref: '#/components/schemas/quranItem'
-                            languageList:
-                                type: object
-                                additionalProperties: true
-                            languageCountryList:
-                                type: object
-                                additionalProperties: true
-                            languageSelected:
-                                type: string
-                                example: en
-                    examples:
-                        all-example:
-                            value:
-                                quran:
-                                    quran-simple:
-                                        "1":
-                                            id: 1
-                                            surah: 1
-                                            ayah: 1
-                                            verse: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
-                                quranList:
-                                    quran-simple:
-                                        language_code: ar
-                                        name: Quran Simple
-                                        english_name: Quran Simple
-                                        native_name: القرآن الكريم
-                                        format: text
-                                        type: quran
-                                        source: qurancomplex.gov.sa
-                                        default: false
-                                        media: []
-                                        last_update: "2016-07-11"
-                                languageList:
-                                    en:
-                                        name: English
-                                        native_name: English
-                                languageCountryList:
-                                    en:
-                                        country_name: United States
-                                        country_english_name: United States
-                                        country_native_name: ""
-                                languageSelected: en
-                                en: ""
-                application/javascript:
-                    schema:
-                        type: string
-                        example: "quranData({\"quran\":{\"quran-simple\":{\"1\":{\"id\":1,\"surah\":1,\"ayah\":1,\"verse\":\"بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\"}}},\"quranList\":{\"quran-simple\":{\"language_code\":\"ar\",\"name\":\"Quran Simple\",\"english_name\":\"Quran Simple\",\"native_name\":\"القرآن الكريم\",\"format\":\"text\",\"type\":\"quran\",\"source\":\"qurancomplex.gov.sa\",\"default\":false,\"media\":[],\"last_update\":\"2016-07-11\"}},\"languageList\":{\"en\":{\"name\":\"English\",\"native_name\":\"English\"}},\"languageCountryList\":{\"en\":{\"country_name\":\"United States\",\"country_english_name\":\"United States\",\"country_native_name\":\"\"}},\"languageSelected\":\"en\",\"en\":\"\"});"
-                text/plain:
-                    schema:
-                        type: string
-                        example: "GlobalQuran.com\nSurah: 1\nQuran ID: quran-simple\nLanguage: en\nVerses:\n--------\nAyah 1: بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
-                        arabic-english-example:
-                            value:
-                                quran:
-                                    quran-simple:
-                                        '6222':
-                                            id: 6222
-                                            surah: 112
-                                            ayah: 1
-                                            verse: ' قُلْ هُوَ اللَّهُ أَحَدٌ'
-                                        '6223':
-                                            id: 6223
-                                            surah: 112
-                                            ayah: 2
-                                            verse: اللَّهُ الصَّمَدُ
-                                        '6224':
-                                            id: 6224
-                                            surah: 112
-                                            ayah: 3
-                                            verse: لَمْ يَلِدْ وَلَمْ يُولَدْ
-                                        '6225':
-                                            id: 6225
-                                            surah: 112
-                                            ayah: 4
-                                            verse: وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ
-                                        '6226':
-                                            id: 6226
-                                            surah: 113
-                                            ayah: 1
-                                            verse: ' قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ'
-                                        '6227':
-                                            id: 6227
-                                            surah: 113
-                                            ayah: 2
-                                            verse: مِنْ شَرِّ مَا خَلَقَ
-                                        '6228':
-                                            id: 6228
-                                            surah: 113
-                                            ayah: 3
-                                            verse: وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ
-                                        '6229':
-                                            id: 6229
-                                            surah: 113
-                                            ayah: 4
-                                            verse: وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ
-                                        '6230':
-                                            id: 6230
-                                            surah: 113
-                                            ayah: 5
-                                            verse: وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ
-                                        '6231':
-                                            id: 6231
-                                            surah: 114
-                                            ayah: 1
-                                            verse: ' قُلْ أَعُوذُ بِرَبِّ النَّاسِ'
-                                        '6232':
-                                            id: 6232
-                                            surah: 114
-                                            ayah: 2
-                                            verse: مَلِكِ النَّاسِ
-                                        '6233':
-                                            id: 6233
-                                            surah: 114
-                                            ayah: 3
-                                            verse: إِلَٰهِ النَّاسِ
-                                        '6234':
-                                            id: 6234
-                                            surah: 114
-                                            ayah: 4
-                                            verse: مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ
-                                        '6235':
-                                            id: 6235
-                                            surah: 114
-                                            ayah: 5
-                                            verse: الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ
-                                        '6236':
-                                            id: 6236
-                                            surah: 114
-                                            ayah: 6
-                                            verse: مِنَ الْجِنَّةِ وَالنَّاسِ
-                                    en.pickthall:
-                                        '6222':
-                                            id: 6222
-                                            surah: 112
-                                            ayah: 1
-                                            verse: 'Say: He is Allah, the One!'
-                                        '6223':
-                                            id: 6223
-                                            surah: 112
-                                            ayah: 2
-                                            verse: 'Allah, the eternally Besought of all!'
-                                        '6224':
-                                            id: 6224
-                                            surah: 112
-                                            ayah: 3
-                                            verse: He begetteth not nor was begotten.
-                                        '6225':
-                                            id: 6225
-                                            surah: 112
-                                            ayah: 4
-                                            verse: And there is none comparable unto Him.
-                                        '6226':
-                                            id: 6226
-                                            surah: 113
-                                            ayah: 1
-                                            verse: 'Say: I seek refuge in the Lord of the Daybreak'
-                                        '6227':
-                                            id: 6227
-                                            surah: 113
-                                            ayah: 2
-                                            verse: From the evil of that which He created;
-                                        '6228':
-                                            id: 6228
-                                            surah: 113
-                                            ayah: 3
-                                            verse: 'From the evil of the darkness when it is intense,'
-                                        '6229':
-                                            id: 6229
-                                            surah: 113
-                                            ayah: 4
-                                            verse: 'And from the evil of malignant witchcraft,'
-                                        '6230':
-                                            id: 6230
-                                            surah: 113
-                                            ayah: 5
-                                            verse: And from the evil of the envier when he envieth.
-                                        '6231':
-                                            id: 6231
-                                            surah: 114
-                                            ayah: 1
-                                            verse: 'Say: I seek refuge in the Lord of mankind,'
-                                        '6232':
-                                            id: 6232
-                                            surah: 114
-                                            ayah: 2
-                                            verse: 'The King of mankind,'
-                                        '6233':
-                                            id: 6233
-                                            surah: 114
-                                            ayah: 3
-                                            verse: 'The god of mankind,'
-                                        '6234':
-                                            id: 6234
-                                            surah: 114
-                                            ayah: 4
-                                            verse: 'From the evil of the sneaking whisperer,'
-                                        '6235':
-                                            id: 6235
-                                            surah: 114
-                                            ayah: 5
-                                            verse: 'Who whispereth in the hearts of mankind,'
-                                        '6236':
-                                            id: 6236
-                                            surah: 114
-                                            ayah: 6
-                                            verse: Of the jinn and of mankind.
         quranCompleteData:
             description: complete quran in text or json format
             content:
