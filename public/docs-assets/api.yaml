@@ -2487,6 +2487,7 @@ components:
         langCode:
             name: langCode
             in: path
+            required: true
             schema:
                 type: string
                 example: en
